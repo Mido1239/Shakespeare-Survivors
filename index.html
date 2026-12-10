@@ -31,7 +31,6 @@
       }
     </style>
 
-<link rel="stylesheet" href="./index.css">
   <script type="importmap">
 {
   "imports": {
@@ -43,6 +42,36 @@
   }
 }
 </script>
+  <script>
+    // Route Gemini requests through the proxy so the API key stays on the server.
+    (function () {
+      var PROXY = "https://shakespeare-gemini-proxy.vercel.app/api/gemini";
+      var HOST = "generativelanguage.googleapis.com";
+      var nativeFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        var url = typeof input === "string" ? input : (input && input.url) || "";
+        if (url.indexOf(HOST) === -1) return nativeFetch(input, init);
+        var path;
+        try { path = new URL(url).pathname; } catch (e) { return nativeFetch(input, init); }
+        var target = PROXY + "?path=" + encodeURIComponent(path);
+        var opts = Object.assign({}, init || {});
+        var headers = new Headers(opts.headers || (typeof input !== "string" ? input.headers : undefined));
+        headers.delete("x-goog-api-key");
+        headers.delete("authorization");
+        opts.headers = headers;
+        if (typeof input !== "string") {
+          opts.method = opts.method || input.method;
+          if (!opts.body && input.method !== "GET") {
+            return input.clone().text().then(function (body) {
+              opts.body = body;
+              return nativeFetch(target, opts);
+            });
+          }
+        }
+        return nativeFetch(target, opts);
+      };
+    })();
+  </script>
   <script type="module" crossorigin src="./assets/index-C1ejEEjD.js"></script>
 </head>
   <body class="bg-gray-50 text-gray-900">
