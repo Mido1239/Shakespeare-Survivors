@@ -55,10 +55,9 @@
         try { path = new URL(url).pathname; } catch (e) { return nativeFetch(input, init); }
         var target = PROXY + "?path=" + encodeURIComponent(path);
         var opts = Object.assign({}, init || {});
-        var headers = new Headers(opts.headers || (typeof input !== "string" ? input.headers : undefined));
-        headers.delete("x-goog-api-key");
-        headers.delete("authorization");
-        opts.headers = headers;
+        // Only Content-Type goes upstream: the SDK's extra headers (x-goog-api-key,
+        // x-goog-api-client) would need a CORS preflight the proxy does not allow.
+        opts.headers = { "Content-Type": "application/json" };
         if (typeof input !== "string") {
           opts.method = opts.method || input.method;
           if (!opts.body && input.method !== "GET") {
